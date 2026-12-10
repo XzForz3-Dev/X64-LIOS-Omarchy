@@ -39,17 +39,23 @@ if [[ -z $upstream ]] && git -C "$OMARCHY_PATH" rev-parse --verify origin/main >
 fi
 
 if [[ -z $upstream ]]; then
-  echo -e "\e[33m\nSkip Omarchy git update (current branch has no upstream)\e[0m"
+  echo -e "\e[33m\n$(omarchy-i18n update.devCheckoutSkipped)\e[0m"
   exit 0
 fi
 
-echo -e "\n\033[1;31m►\033[0m \033[1;37m$(omarchy-i18n update.stepGit)\033[0m"
+echo -e "\n\033[1;31m►\033[0m \033[1;37m$(omarchy-i18n update.devCheckout)\033[0m"
 
-# Fetch latest changes
-_git fetch --quiet || true
+# A filtered fetch makes a full clone blobless once; git saves the filter, so
+# pulls then only fetch the file contents the new checkout needs.
+remote=$(git -C "$OMARCHY_PATH" for-each-ref --format='%(upstream:remotename)' "$(git -C "$OMARCHY_PATH" symbolic-ref -q HEAD 2>/dev/null || true)" 2>/dev/null || true)
+if [[ -n $remote ]] && git -C "$OMARCHY_PATH" config "remote.$remote.url" >/dev/null 2>&1 && ! git -C "$OMARCHY_PATH" config "remote.$remote.promisor" >/dev/null 2>&1; then
+  _git fetch --filter=blob:none --quiet "$remote" || true
+else
+  _git fetch --quiet || true
+fi
 
 # Pull fast-forward or autostash if user had local adjustments
-if ! _git merge --ff-only "@{upstream}" 2>&1 | sed 's/^/   /'; then
+if ! _git merge --ff-only "$upstream" 2>&1 | sed 's/^/   /'; then
   echo -e "   \033[1;33mDetectados ajustes locales. Aplicando autostash seguro...\033[0m"
   _git pull --rebase --autostash 2>&1 | sed 's/^/   /' || true
 fi

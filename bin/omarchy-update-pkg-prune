@@ -8,6 +8,14 @@ set -e
 # The cache is the only offline downgrade path, so keep two. Run before the
 # packages update and the installed version survives with a spare. paccache
 # retains by version order, never by what is installed.
-echo -e "\n\033[1;31m►\033[0m \033[1;37m$(omarchy-i18n update.stepPrune)\033[0m"
-sudo paccache -rk2 2>&1 | grep -v 'no candidate packages found for pruning' | sed 's/^/   /' || true
-echo -e "   \033[0;37m$(omarchy-i18n update.pruneDone)\033[0m"
+echo -e "\n\033[1;31m►\033[0m \033[1;37m$(omarchy-i18n update.pruneCache)\033[0m"
+prune_out=""
+if prune_out=$(sudo paccache -rk2 2>&1); then
+  if [[ -n $prune_out ]]; then
+    printf '%s\n' "$prune_out" | grep -v 'no candidate packages found for pruning' | sed 's/^/   /' || true
+  fi
+  echo -e "   \033[0;37m$(omarchy-i18n update.pruneDone)\033[0m"
+else
+  [[ -z $prune_out ]] || printf '%s\n' "$prune_out" | sed 's/^/   /' >&2
+  echo -e "\e[33m$(omarchy-i18n update.pruneFailed)\e[0m" >&2
+fi

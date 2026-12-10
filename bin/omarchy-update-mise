@@ -2,8 +2,10 @@
 
 # omarchy:summary=Update mise-managed tools
 
+set -o pipefail
+
 if omarchy-cmd-present mise; then
-  echo -e "\n\033[1;31m►\033[0m \033[1;37m$(omarchy-i18n update.stepMise)\033[0m"
+  echo -e "\n\033[1;31m►\033[0m \033[1;37m$(omarchy-i18n update.mise)\033[0m"
 
   # mise withholds releases younger than its cooldown, so tools stay behind for
   # days after they ship. Running omarchy update is the user asking for current
