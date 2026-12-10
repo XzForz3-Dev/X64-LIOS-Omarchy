@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repositorio Completo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           token: ${{ secrets.SYNC_TOKEN || secrets.GITHUB_TOKEN }}
@@ -51,17 +51,47 @@ jobs:
           chmod +x bin/x64-sync-upstream.sh
           ./bin/x64-sync-upstream.sh
 
+      - name: Cerrar alertas sync-alert resueltas
+        if: success()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          OPEN_ISSUES="$(gh issue list -R "$GITHUB_REPOSITORY" --label "sync-alert" --state open --json number --jq '.[].number' 2>/dev/null || true)"
+          for ISSUE_NUM in $OPEN_ISSUES; do
+            gh issue close "$ISSUE_NUM" -R "$GITHUB_REPOSITORY" \
+              --comment "✅ Sincronización con Basecamp restaurada correctamente en ${RUN_URL}."
+          done
+
       - name: Notificar si se requiere intervención técnica
         if: failure()
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          gh issue create \
-            --title "🚨 [Sync Alert] Basecamp introdujo cambios que requieren revisión técnica" \
-            --body "El motor de sincronización automático detectó una actualización en Basecamp (quattro) que requiere atención para mantener la integridad de la Capa Overlay X64. La rama 'main' de producción se mantuvo intacta y segura." \
-            --label "sync-alert" 2>/dev/null || \
-          gh issue create \
-            --title "🚨 [Sync Alert] Basecamp introdujo cambios que requieren revisión técnica" \
-            --body "El motor de sincronización automático detectó una actualización en Basecamp (quattro) que requiere atención para mantener la integridad de la Capa Overlay X64. La rama 'main' de producción se mantuvo intacta y segura."
+          RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          NOW_UTC="$(date -u '+%Y-%m-%d %H:%M UTC')"
+          EXISTING_ISSUE="$(gh issue list -R "$GITHUB_REPOSITORY" --label "sync-alert" --state open --limit 1 --json number --jq '.[0].number // empty' 2>/dev/null || true)"
+          BODY=$(cat <<EOF
+          El motor de sincronización automático detectó cambios en Basecamp (\`quattro\`) que requieren atención manual para mantener la integridad de la Capa Overlay X64. La rama \`main\` de producción se mantuvo intacta y segura.
+
+          - **Último intento fallido:** ${NOW_UTC}
+          - **Workflow Run:** ${RUN_URL}
+          EOF
+          )
+          if [ -n "$EXISTING_ISSUE" ]; then
+            echo "[i] Ya existe el Issue abierto #${EXISTING_ISSUE} (sync-alert); actualizando cuerpo sin duplicar alertas."
+            gh issue edit "$EXISTING_ISSUE" -R "$GITHUB_REPOSITORY" --body "$BODY"
+          else
+            gh issue create -R "$GITHUB_REPOSITORY" \
+              --title "🚨 [Sync Alert] Basecamp introdujo cambios que requieren revisión técnica" \
+              --body "$BODY" \
+              --label "sync-alert" 2>/dev/null || \
+            gh issue create -R "$GITHUB_REPOSITORY" \
+              --title "🚨 [Sync Alert] Basecamp introdujo cambios que requieren revisión técnica" \
+              --body "$BODY"
+          fi
 
