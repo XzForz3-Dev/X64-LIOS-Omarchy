@@ -35,7 +35,12 @@ BLACKLISTED_PKGS = {
     'vulkan-intel', 'vulkan-radeon', 'vulkan-asahi', 'yay-debug', 'btrfs-progs', 'sof-firmware',
     'base', 'base-devel', 'dkms', 'asusctl', 'xorg-server', 'xorg-xinit',
     'omarchy-local-ai', 'omarchy-screensaver', 'omarchy-hyprland-titlebars',
-    'omarchy-power-profiles-daemon', 'ttf-jetbrains-mono-nerd-basic'
+    'omarchy-power-profiles-daemon', 'ttf-jetbrains-mono-nerd-basic',
+    # Proteger SDDM + x64-sddm-theme, Limine + Plymouth y evitar sesión Sway paralela (Omarchy Tiny)
+    'greetd', 'seatd', 'kmscon',
+    'omarchy-boot-secure', 'omarchy-splashd',
+    'sway', 'wlroots0.20',
+    'omarchy-tiny-background', 'omarchy-tiny-launcher', 'omarchy-tiny-status',
 }
 
 CORE_UI_PKGS = [
